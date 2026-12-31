@@ -53,14 +53,19 @@ step_no=0
 run_step() {
   step_no=$((step_no+1))
   local name="$1"
-  # --step 03 или --from 05: сравниваем численно (ведущие нули ок)
+  # --step 03 или --from 05: сравниваем численно (10# — иначе 09 считается восьмеричным)
   local cur; cur=$(printf "%02d" "$step_no")
-  if [[ -n "$ONLY_STEP" && "$cur" != "$ONLY_STEP" ]]; then return 0; fi
-  if [[ -n "$FROM_STEP" && "$cur" -lt "$FROM_STEP" ]]; then return 0; fi
+  if [[ -n "$ONLY_STEP" && "$((10#$cur))" != "$((10#$ONLY_STEP))" ]]; then return 0; fi
+  if [[ -n "$FROM_STEP" && "$((10#$cur))" -lt "$((10#$FROM_STEP))" ]]; then return 0; fi
   say "Шаг $cur: $name"
 }
 
 [[ $EUID -eq 0 ]] || die "Запускайте от root"
+
+# Остановить unattended-upgrades — держит dpkg-лок и срывает apt на свежей системе
+systemctl stop unattended-upgrades 2>/dev/null || true
+systemctl kill -s KILL unattended-upgrades 2>/dev/null || true
+while fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1; do sleep 3; done
 
 # ============================================================================
 # 01. Базовые пакеты и время
@@ -70,9 +75,16 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq curl wget gnupg lsb-release ca-certificates \
   unzip rsync acl fail2ban ufw software-properties-common \
-  ffmpeg sox sqlite3 libsqlite3-dev jansson libjansson-dev
+  ffmpeg sox sqlite3 libsqlite3-dev
 timedatectl set-timezone "${TIMEZONE:-Europe/Moscow}"
-systemctl enable --now systemd-timesyncd
+# Swap (VPS с малой RAM: MariaDB+Asterisk не влезают в 1G без него)
+if ! swapon --show | grep -q /swapfile; then
+  fallocate -l 1024M /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+# NTP: chrony предпочтителен на новых Ubuntu (systemd-timesyncd может отсутствовать)
+systemctl enable --now systemd-timesyncd 2>/dev/null || \
+  { apt-get install -y -qq chrony >/dev/null 2>&1; systemctl enable --now chrony 2>/dev/null || true; }
 ok "база готова, TZ=$(timedatectl show -p Timezone --value)"
 
 # ============================================================================
@@ -209,7 +221,7 @@ EOF
 
 # 4.2 endpoints: 100, 201-223 по шаблону (язык ru, TCP, remove_existing)
 gen_endpoint() {  # $1=номер  $2=пароль
-  cat >> /etc/asterisk/pjsip.conf <<EOF
+  cat >> /etc/asterisk/pjsip_manager.conf <<EOF
 
 [$1]
 type=endpoint
@@ -248,13 +260,12 @@ for N in 100 $(seq 201 223); do
   PW=$(awk -v n="$N" '$1==n{print $2; exit}' "$CD/endpoints.pass" 2>/dev/null || true)
   [[ -z "$PW" ]] && PW=$(head -c 12 /dev/urandom | base64 | tr -d '/+=' | head -c 12)
   echo "$N $PW" >> "$CD/endpoints.pass"
-  gen_endpoint "$N" "$PW" >> /etc/asterisk/pjsip_manager.conf
+  gen_endpoint "$N" "$PW"
 done
 chmod 600 "$CD/endpoints.pass"
-echo "; managed endpoints included from pjsip.conf" > /dev/null
-# включаем manager-файл в pjsip.conf (вместо прямых секций)
-sed -i 's|#include pjsip_manager.conf|#include pjsip_manager.conf|' /etc/asterisk/pjsip.conf
-ok "endpoints 100,201-223 сгенерированы (пароли в endpoints.pass)"
+GEN_COUNT=$(grep -c '^\[' /etc/asterisk/pjsip_manager.conf)
+[[ "$GEN_COUNT" -eq 72 ]] && ok "endpoints 100,201-223 сгенерированы, 72 секции (пароли в endpoints.pass)" \
+  || warn "ожидалось 72 секции, получено $GEN_COUNT"
 
 # 4.3 extensions.conf: внутренние + конференции + manager include
 cat > /etc/asterisk/extensions.conf <<'EOF'
@@ -503,13 +514,16 @@ ok "astadmin готов"
 # 10. Webmin
 # ============================================================================
 run_step "Webmin 2.x"
+# dpkg-лок могла занять что-то после перезагрузки apt
+while fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1; do sleep 3; done
+# apt-репозиторий webmin не имеет Release для новых Ubuntu — ставим официальный DEB с GitHub
+rm -f /etc/apt/sources.list.d/webmin.list
 if ! command -v webmin >/dev/null 2>&1; then
-  curl -s https://download.webmin.com/developers-key.asc | gpg --dearmor > /usr/share/keyrings/webmin.gpg
-  echo "deb [signed-by=/usr/share/keyrings/webmin.gpg] https://download.webmin.com/download/newkey/yum $(lsb_release -sc) main" \
-    > /etc/apt/sources.list.d/webmin.list
-  # прим.: для Ubuntu используется тот же yum-репо путь newkey/yum
-  apt-get update -qq
-  apt-get install -y -qq webmin
+  WM_VER=$(curl -sL https://api.github.com/repos/webmin/webmin/releases/latest \
+    | grep -oE '"tag_name": *"[^"]+"' | cut -d'"' -f4 | sed 's/^v//')
+  [[ -z "$WM_VER" ]] && WM_VER=2.691
+  curl -sL "https://github.com/webmin/webmin/releases/download/${WM_VER}/webmin_${WM_VER}_all.deb" -o /tmp/webmin.deb
+  apt-get install -y -qq /tmp/webmin.deb || { dpkg -i /tmp/webmin.deb || apt-get -f install -y -qq; }
 fi
 systemctl enable --now webmin
 # порт
