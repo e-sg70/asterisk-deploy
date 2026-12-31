@@ -1,23 +1,25 @@
-#!/bin/bash
+﻿#!/bin/bash
 # ============================================================================
-# bootstrap-ubuntu.sh — Полное развертывание Asterisk Suite на голую Ubuntu
+# bootstrap-ubuntu.sh вЂ” РџРѕР»РЅРѕРµ СЂР°Р·РІРµСЂС‚С‹РІР°РЅРёРµ Asterisk Suite РЅР° РіРѕР»СѓСЋ Ubuntu
 # ============================================================================
-# Воспроизводит сервер protomsk.ru в текущем состоянии:
-#   Asterisk 22 (PJSIP: UDP/TCP 5060, TLS 5061) + русская озвучка,
-#   MariaDB + ODBC CDR (asteriskcdrdb, триггер дат),
-#   Fail2ban (jail asterisk-manager + оверрайд-фильтр),
-#   UFW, пользователь astadmin (ACL+sudo), Webmin 2.x,
-#   Webmin-модуль asterisk_manager v2.2 (конференции, группы, CDR, live),
-#   конфиги pjsip/extensions/confbridge, группы абонентов, журнал конференций.
+# РћРґРёРЅ СЃРєСЂРёРїС‚ СЂР°Р·РІРѕСЂР°С‡РёРІР°РµС‚ РіРѕС‚РѕРІСѓСЋ РђРўРЎ:
+#   Asterisk 22 (PJSIP: UDP/TCP 5060, TLS 5061) + СЂСѓСЃСЃРєР°СЏ РѕР·РІСѓС‡РєР°,
+#   MariaDB + ODBC CDR (asteriskcdrdb, С‚СЂРёРіРіРµСЂ РґР°С‚),
+#   Fail2ban (jail asterisk-manager + РѕРІРµСЂСЂР°Р№Рґ-С„РёР»СЊС‚СЂ),
+#   UFW, РїРѕР»СЊР·РѕРІР°С‚РµР»СЊ astadmin (ACL+sudo), Webmin,
+#   Webmin-РјРѕРґСѓР»СЊ asterisk_manager v2.2 (РєРѕРЅС„РµСЂРµРЅС†РёРё, РіСЂСѓРїРїС‹, CDR, live),
+#   РєРѕРЅС„РёРіРё pjsip/extensions/confbridge, РіСЂСѓРїРїС‹ Р°Р±РѕРЅРµРЅС‚РѕРІ, Р¶СѓСЂРЅР°Р» РєРѕРЅС„РµСЂРµРЅС†РёР№.
 #
-# Использование:
+# РСЃРїРѕР»СЊР·РѕРІР°РЅРёРµ:
+#   cp deploy.conf.example deploy.conf   # Р·Р°РґР°С‚СЊ РїР°СЂРѕР»Рё Рё СЃРІРѕР№ IP
 #   sudo bash bootstrap-ubuntu.sh --config deploy.conf
-#   sudo bash bootstrap-ubuntu.sh --config deploy.conf --step 03    # один шаг
-#   sudo bash bootstrap-ubuntu.sh --config deploy.conf --from 05    # с шага
+#   sudo bash bootstrap-ubuntu.sh --config deploy.conf --step 03    # РѕРґРёРЅ С€Р°Рі
+#   sudo bash bootstrap-ubuntu.sh --config deploy.conf --from 05    # СЃ С€Р°РіР°
 #
-# Требования: чистая Ubuntu 24.04/26.04, root, интернет.
-# Все пароли/секреты — в deploy.conf (рядом со скриптом). НЕ коммитить реальные
-# пароли: в репо лежит deploy.conf.example.
+# РўСЂРµР±РѕРІР°РЅРёСЏ: С‡РёСЃС‚Р°СЏ Ubuntu 24.04/26.04, root, РёРЅС‚РµСЂРЅРµС‚. SSH Рё SIP вЂ” СЃС‚Р°РЅРґР°СЂС‚РЅС‹Рµ
+# РїРѕСЂС‚С‹; Webmin вЂ” СЃС‚Р°РЅРґР°СЂС‚ 10000 (РјРµРЅСЏРµС‚СЃСЏ РІ deploy.conf).
+# Р’СЃРµ РїР°СЂРѕР»Рё/СЃРµРєСЂРµС‚С‹ вЂ” РІ deploy.conf (СЂСЏРґРѕРј СЃРѕ СЃРєСЂРёРїС‚РѕРј). РќР• РєРѕРјРјРёС‚РёС‚СЊ СЂРµР°Р»СЊРЅС‹Рµ
+# РїР°СЂРѕР»Рё: РІ СЂРµРїРѕ Р»РµР¶РёС‚ deploy.conf.example.
 # ============================================================================
 
 set -euo pipefail
@@ -33,11 +35,11 @@ while [[ $# -gt 0 ]]; do
     --config) CONFIG="$2"; shift 2;;
     --step)   ONLY_STEP="$2"; shift 2;;
     --from)   FROM_STEP="$2"; shift 2;;
-    *) echo "Неизвестный аргумент: $1"; exit 1;;
+    *) echo "РќРµРёР·РІРµСЃС‚РЅС‹Р№ Р°СЂРіСѓРјРµРЅС‚: $1"; exit 1;;
   esac
 done
 
-[[ -f "$CONFIG" ]] || { echo "Нет конфига $CONFIG (скопируйте deploy.conf.example)"; exit 1; }
+[[ -f "$CONFIG" ]] || { echo "РќРµС‚ РєРѕРЅС„РёРіР° $CONFIG (СЃРєРѕРїРёСЂСѓР№С‚Рµ deploy.conf.example)"; exit 1; }
 # shellcheck source=deploy.conf.example
 source "$CONFIG"
 
@@ -53,65 +55,65 @@ step_no=0
 run_step() {
   step_no=$((step_no+1))
   local name="$1"
-  # --step 03 или --from 05: сравниваем численно (10# — иначе 09 считается восьмеричным)
+  # --step 03 РёР»Рё --from 05: СЃСЂР°РІРЅРёРІР°РµРј С‡РёСЃР»РµРЅРЅРѕ (10# вЂ” РёРЅР°С‡Рµ 09 СЃС‡РёС‚Р°РµС‚СЃСЏ РІРѕСЃСЊРјРµСЂРёС‡РЅС‹Рј)
   local cur; cur=$(printf "%02d" "$step_no")
   if [[ -n "$ONLY_STEP" && "$((10#$cur))" != "$((10#$ONLY_STEP))" ]]; then return 0; fi
   if [[ -n "$FROM_STEP" && "$((10#$cur))" -lt "$((10#$FROM_STEP))" ]]; then return 0; fi
-  say "Шаг $cur: $name"
+  say "РЁР°Рі $cur: $name"
 }
 
-[[ $EUID -eq 0 ]] || die "Запускайте от root"
+[[ $EUID -eq 0 ]] || die "Р—Р°РїСѓСЃРєР°Р№С‚Рµ РѕС‚ root"
 
-# Остановить unattended-upgrades — держит dpkg-лок и срывает apt на свежей системе
+# РћСЃС‚Р°РЅРѕРІРёС‚СЊ unattended-upgrades вЂ” РґРµСЂР¶РёС‚ dpkg-Р»РѕРє Рё СЃСЂС‹РІР°РµС‚ apt РЅР° СЃРІРµР¶РµР№ СЃРёСЃС‚РµРјРµ
 systemctl stop unattended-upgrades 2>/dev/null || true
 systemctl kill -s KILL unattended-upgrades 2>/dev/null || true
 while fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1; do sleep 3; done
 
 # ============================================================================
-# 01. Базовые пакеты и время
+# 01. Р‘Р°Р·РѕРІС‹Рµ РїР°РєРµС‚С‹ Рё РІСЂРµРјСЏ
 # ============================================================================
-run_step "Базовые пакеты, timezone, NTP"
+run_step "Р‘Р°Р·РѕРІС‹Рµ РїР°РєРµС‚С‹, timezone, NTP"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq curl wget gnupg lsb-release ca-certificates \
   unzip rsync acl fail2ban ufw software-properties-common \
   ffmpeg sox sqlite3 libsqlite3-dev
 timedatectl set-timezone "${TIMEZONE:-Europe/Moscow}"
-# Swap (VPS с малой RAM: MariaDB+Asterisk не влезают в 1G без него)
+# Swap (VPS СЃ РјР°Р»РѕР№ RAM: MariaDB+Asterisk РЅРµ РІР»РµР·Р°СЋС‚ РІ 1G Р±РµР· РЅРµРіРѕ)
 if ! swapon --show | grep -q /swapfile; then
   fallocate -l 1024M /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
   grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
 fi
-# NTP: chrony предпочтителен на новых Ubuntu (systemd-timesyncd может отсутствовать)
+# NTP: chrony РїСЂРµРґРїРѕС‡С‚РёС‚РµР»РµРЅ РЅР° РЅРѕРІС‹С… Ubuntu (systemd-timesyncd РјРѕР¶РµС‚ РѕС‚СЃСѓС‚СЃС‚РІРѕРІР°С‚СЊ)
 systemctl enable --now systemd-timesyncd 2>/dev/null || \
   { apt-get install -y -qq chrony >/dev/null 2>&1; systemctl enable --now chrony 2>/dev/null || true; }
-ok "база готова, TZ=$(timedatectl show -p Timezone --value)"
+ok "Р±Р°Р·Р° РіРѕС‚РѕРІР°, TZ=$(timedatectl show -p Timezone --value)"
 
 # ============================================================================
-# 02. Asterisk 22 + звуки (en + ru) + MOH
+# 02. Asterisk 22 + Р·РІСѓРєРё (en + ru) + MOH
 # ============================================================================
-run_step "Asterisk 22 + русские звуки + MOH"
+run_step "Asterisk 22 + СЂСѓСЃСЃРєРёРµ Р·РІСѓРєРё + MOH"
 apt-get install -y -qq asterisk asterisk-modules \
   asterisk-core-sounds-en asterisk-core-sounds-en-gsm asterisk-core-sounds-en-wav \
   asterisk-core-sounds-ru asterisk-core-sounds-ru-gsm asterisk-core-sounds-ru-wav asterisk-core-sounds-ru-g722 \
   asterisk-moh-opsound-gsm asterisk-moh-opsound-wav || {
-  # На Ubuntu без пакета asterisk-modules — asterisk тянет всё нужное сам
+  # РќР° Ubuntu Р±РµР· РїР°РєРµС‚Р° asterisk-modules вЂ” asterisk С‚СЏРЅРµС‚ РІСЃС‘ РЅСѓР¶РЅРѕРµ СЃР°Рј
   apt-get install -y -qq asterisk \
     asterisk-core-sounds-ru asterisk-core-sounds-ru-gsm asterisk-core-sounds-ru-wav asterisk-core-sounds-ru-g722 \
     asterisk-moh-opsound-gsm asterisk-moh-opsound-wav
 }
 systemctl enable asterisk
 AST_VER=$(asterisk -V 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -1)
-ok "Asterisk $AST_VER установлен"
-# Русские звуки могут лечь в ru_RU/ — делаем симлинк ru (Asterisk ищет language=ru)
+ok "Asterisk $AST_VER СѓСЃС‚Р°РЅРѕРІР»РµРЅ"
+# Р СѓСЃСЃРєРёРµ Р·РІСѓРєРё РјРѕРіСѓС‚ Р»РµС‡СЊ РІ ru_RU/ вЂ” РґРµР»Р°РµРј СЃРёРјР»РёРЅРє ru (Asterisk РёС‰РµС‚ language=ru)
 if [[ ! -d /usr/share/asterisk/sounds/ru && -d /usr/share/asterisk/sounds/ru_RU ]]; then
   ln -s ru_RU /usr/share/asterisk/sounds/ru
 fi
 
 # ============================================================================
-# 03. MariaDB + ODBC + CDR-база
+# 03. MariaDB + ODBC + CDR-Р±Р°Р·Р°
 # ============================================================================
-run_step "MariaDB + unixODBC + база asteriskcdrdb"
+run_step "MariaDB + unixODBC + Р±Р°Р·Р° asteriskcdrdb"
 apt-get install -y -qq mariadb-server mariadb-client unixodbc odbc-mariadb
 systemctl enable --now mariadb
 sleep 2
@@ -179,16 +181,16 @@ Database = asteriskcdrdb
 Socket = /var/run/mysqld/mysqld.sock
 Option = 3
 EOF
-ok "CDR-база + ODBC готовы"
+ok "CDR-Р±Р°Р·Р° + ODBC РіРѕС‚РѕРІС‹"
 
 # ============================================================================
-# 04. Конфиги Asterisk из шаблонов (pjsip/extensions/confbridge/odbc/logger)
+# 04. РљРѕРЅС„РёРіРё Asterisk РёР· С€Р°Р±Р»РѕРЅРѕРІ (pjsip/extensions/confbridge/odbc/logger)
 # ============================================================================
-run_step "Конфиги Asterisk (шаблоны из templates/ + генерация endpoints)"
+run_step "РљРѕРЅС„РёРіРё Asterisk (С€Р°Р±Р»РѕРЅС‹ РёР· templates/ + РіРµРЅРµСЂР°С†РёСЏ endpoints)"
 TS="$CD/templates"
-[[ -d "$TS" ]] || die "Нет каталога templates/ рядом со скриптом"
+[[ -d "$TS" ]] || die "РќРµС‚ РєР°С‚Р°Р»РѕРіР° templates/ СЂСЏРґРѕРј СЃРѕ СЃРєСЂРёРїС‚РѕРј"
 
-# бэкап пакетных конфигов
+# Р±СЌРєР°Рї РїР°РєРµС‚РЅС‹С… РєРѕРЅС„РёРіРѕРІ
 for f in pjsip extensions confbridge logger; do
   [[ -f /etc/asterisk/$f.conf ]] && cp -a /etc/asterisk/$f.conf /etc/asterisk/$f.conf.pkg.bak
 done
@@ -209,7 +211,7 @@ bind=0.0.0.0:5060
 type=transport
 protocol=tls
 bind=0.0.0.0:5061
-; TODO: cert_file=/etc/asterisk/keys/asterisk.pem ca_list_file=... (см. docs/TLS.md)
+; TODO: cert_file=/etc/asterisk/keys/asterisk.pem ca_list_file=... (СЃРј. docs/TLS.md)
 
 [global]
 type=global
@@ -219,8 +221,8 @@ unidentified_request_period=300
 #include pjsip_manager.conf
 EOF
 
-# 4.2 endpoints: 100, 201-223 по шаблону (язык ru, TCP, remove_existing)
-gen_endpoint() {  # $1=номер  $2=пароль
+# 4.2 endpoints: 100, 201-223 РїРѕ С€Р°Р±Р»РѕРЅСѓ (СЏР·С‹Рє ru, TCP, remove_existing)
+gen_endpoint() {  # $1=РЅРѕРјРµСЂ  $2=РїР°СЂРѕР»СЊ
   cat >> /etc/asterisk/pjsip_manager.conf <<EOF
 
 [$1]
@@ -264,16 +266,16 @@ for N in 100 $(seq 201 223); do
 done
 chmod 600 "$CD/endpoints.pass"
 GEN_COUNT=$(grep -c '^\[' /etc/asterisk/pjsip_manager.conf)
-[[ "$GEN_COUNT" -eq 72 ]] && ok "endpoints 100,201-223 сгенерированы, 72 секции (пароли в endpoints.pass)" \
-  || warn "ожидалось 72 секции, получено $GEN_COUNT"
+[[ "$GEN_COUNT" -eq 72 ]] && ok "endpoints 100,201-223 СЃРіРµРЅРµСЂРёСЂРѕРІР°РЅС‹, 72 СЃРµРєС†РёРё (РїР°СЂРѕР»Рё РІ endpoints.pass)" \
+  || warn "РѕР¶РёРґР°Р»РѕСЃСЊ 72 СЃРµРєС†РёРё, РїРѕР»СѓС‡РµРЅРѕ $GEN_COUNT"
 
-# 4.3 extensions.conf: внутренние + конференции + manager include
+# 4.3 extensions.conf: РІРЅСѓС‚СЂРµРЅРЅРёРµ + РєРѕРЅС„РµСЂРµРЅС†РёРё + manager include
 cat > /etc/asterisk/extensions.conf <<'EOF'
 [general]
 static=yes
 writeprotect=yes
 
-; --- Внутренняя связь ---
+; --- Р’РЅСѓС‚СЂРµРЅРЅСЏСЏ СЃРІСЏР·СЊ ---
 [from-internal]
 exten => _20[1-9],1,Dial(PJSIP/${EXTEN},30)
  same => n,Hangup()
@@ -283,11 +285,11 @@ exten => _22[0-3],1,Dial(PJSIP/${EXTEN},30)
  same => n,Hangup()
 exten => 100,1,Dial(PJSIP/100,30)
  same => n,Hangup()
-; исходящие через транк (9 + номер): подставьте своего провайдера
+; РёСЃС…РѕРґСЏС‰РёРµ С‡РµСЂРµР· С‚СЂР°РЅРє (9 + РЅРѕРјРµСЂ): РїРѕРґСЃС‚Р°РІСЊС‚Рµ СЃРІРѕРµРіРѕ РїСЂРѕРІР°Р№РґРµСЂР°
 exten => _9X.,1,Dial(PJSIP/${EXTEN:1}@trunk-provider,60)
  same => n,Hangup()
 
-; --- Конференции ---
+; --- РљРѕРЅС„РµСЂРµРЅС†РёРё ---
 [conferences]
 exten => 1111,1,Answer()
  same => n,ConfBridge(port_1,port_1,port_1_user,port_1_menu)
@@ -296,7 +298,7 @@ exten => 1111a,1,Answer()
  same => n,ConfBridge(port_1,port_1,port_1_admin,port_1_menu)
  same => n,Hangup()
 
-; --- Приглашение в конференцию из модуля/десктопа ---
+; --- РџСЂРёРіР»Р°С€РµРЅРёРµ РІ РєРѕРЅС„РµСЂРµРЅС†РёСЋ РёР· РјРѕРґСѓР»СЏ/РґРµСЃРєС‚РѕРїР° ---
 [asterisk_manager-conf-invite]
 exten => _X!,1,Dial(PJSIP/${EXTEN},30)
  same => n,ConfBridge()
@@ -304,7 +306,7 @@ exten => _X!,1,Dial(PJSIP/${EXTEN},30)
 #include extensions_manager.conf
 EOF
 
-# 4.4 confbridge.conf: шапка + профили порт-1 (русские звуки через language=ru)
+# 4.4 confbridge.conf: С€Р°РїРєР° + РїСЂРѕС„РёР»Рё РїРѕСЂС‚-1 (СЂСѓСЃСЃРєРёРµ Р·РІСѓРєРё С‡РµСЂРµР· language=ru)
 cat > /etc/asterisk/confbridge.conf <<'EOF'
 [general]
 
@@ -347,7 +349,7 @@ type=menu
 ;asterisk_manager:end
 EOF
 
-# 4.5 CDR через ODBC
+# 4.5 CDR С‡РµСЂРµР· ODBC
 cat > /etc/asterisk/res_odbc.conf <<EOF
 [asteriskcdrdb]
 enabled => yes
@@ -365,7 +367,7 @@ dispositionstring => yes
 table => cdr
 hrtime => yes
 EOF
-# лог security в messages (для fail2ban) + full
+# Р»РѕРі security РІ messages (РґР»СЏ fail2ban) + full
 cat > /etc/asterisk/logger.conf <<'EOF'
 [general]
 dateformat=%F %T
@@ -375,19 +377,19 @@ messages => notice,warning,error,security
 full => notice,warning,error,verbose(3)
 EOF
 
-# 4.6 группы + журнал конференций (state-файлы модуля)
+# 4.6 РіСЂСѓРїРїС‹ + Р¶СѓСЂРЅР°Р» РєРѕРЅС„РµСЂРµРЅС†РёР№ (state-С„Р°Р№Р»С‹ РјРѕРґСѓР»СЏ)
 echo '{"groups":[]}' > /etc/asterisk/asterisk_manager_groups.json
 echo '{"conferences":[]}' > /etc/asterisk/conference_journal.json
 chown asterisk:asterisk /etc/asterisk/asterisk_manager_groups.json /etc/asterisk/conference_journal.json
 chown asterisk:asterisk /etc/asterisk/pjsip_manager.conf /etc/asterisk/extensions_manager.conf 2>/dev/null || true
 touch /etc/asterisk/extensions_manager.conf
 chown asterisk:asterisk /etc/asterisk/extensions_manager.conf
-ok "конфиги Asterisk развернуты"
+ok "РєРѕРЅС„РёРіРё Asterisk СЂР°Р·РІРµСЂРЅСѓС‚С‹"
 
 # ============================================================================
-# 05. Права /etc/asterisk (webmin-каталог как на эталоне)
+# 05. РџСЂР°РІР° /etc/asterisk (webmin-РєР°С‚Р°Р»РѕРі РєР°Рє РЅР° СЌС‚Р°Р»РѕРЅРµ)
 # ============================================================================
-run_step "Права /etc/asterisk"
+run_step "РџСЂР°РІР° /etc/asterisk"
 chown -R root:asterisk /etc/asterisk
 chmod 775 /etc/asterisk
 chmod 660 /etc/asterisk/*.conf 2>/dev/null || true
@@ -397,25 +399,25 @@ echo "; webmin managed pjsip objects"   > /etc/asterisk/webmin/pjsip_webmin.conf
 chown -R root:asterisk /etc/asterisk/webmin
 chmod 750 /etc/asterisk/webmin
 chmod 640 /etc/asterisk/webmin/*
-ok "права выставлены"
+ok "РїСЂР°РІР° РІС‹СЃС‚Р°РІР»РµРЅС‹"
 
 # ============================================================================
-# 06. Запуск Asterisk + самопроверка
+# 06. Р—Р°РїСѓСЃРє Asterisk + СЃР°РјРѕРїСЂРѕРІРµСЂРєР°
 # ============================================================================
-run_step "Запуск Asterisk и проверки"
+run_step "Р—Р°РїСѓСЃРє Asterisk Рё РїСЂРѕРІРµСЂРєРё"
 systemctl restart asterisk
 sleep 5
-systemctl is-active asterisk >/dev/null || { journalctl -u asterisk -n 30; die "Asterisk не запустился"; }
+systemctl is-active asterisk >/dev/null || { journalctl -u asterisk -n 30; die "Asterisk РЅРµ Р·Р°РїСѓСЃС‚РёР»СЃСЏ"; }
 asterisk -rx "core show version"
 TRANS=$(asterisk -rx "pjsip show transports" | grep -cE "udp|tcp")
-[[ "$TRANS" -ge 3 ]] || warn "транспортов меньше 3 — проверьте pjsip.conf"
-asterisk -rx "odbc show" | grep -q Connected && ok "ODBC connected" || warn "ODBC не подключен"
-ok "Asterisk работает"
+[[ "$TRANS" -ge 3 ]] || warn "С‚СЂР°РЅСЃРїРѕСЂС‚РѕРІ РјРµРЅСЊС€Рµ 3 вЂ” РїСЂРѕРІРµСЂСЊС‚Рµ pjsip.conf"
+asterisk -rx "odbc show" | grep -q Connected && ok "ODBC connected" || warn "ODBC РЅРµ РїРѕРґРєР»СЋС‡РµРЅ"
+ok "Asterisk СЂР°Р±РѕС‚Р°РµС‚"
 
 # ============================================================================
-# 07. Fail2ban: jail + оверрайд-фильтр
+# 07. Fail2ban: jail + РѕРІРµСЂСЂР°Р№Рґ-С„РёР»СЊС‚СЂ
 # ============================================================================
-run_step "Fail2ban (jail asterisk-manager + фильтр)"
+run_step "Fail2ban (jail asterisk-manager + С„РёР»СЊС‚СЂ)"
 systemctl enable --now fail2ban
 
 cat > /etc/fail2ban/filter.d/asterisk-manager.conf <<'EOF'
@@ -461,9 +463,9 @@ EOF
 
 systemctl restart fail2ban
 sleep 2
-fail2ban-client status asterisk >/dev/null 2>&1 && ok "jail asterisk активен" || die "jail не поднялся"
+fail2ban-client status asterisk >/dev/null 2>&1 && ok "jail asterisk Р°РєС‚РёРІРµРЅ" || die "jail РЅРµ РїРѕРґРЅСЏР»СЃСЏ"
 [[ -n "${ADMIN_IP:-}" ]] && fail2ban-client set asterisk addignoreip "${ADMIN_IP}" >/dev/null 2>&1 || true
-ok "fail2ban настроен (whitelist: ${ADMIN_IP:-нет})"
+ok "fail2ban РЅР°СЃС‚СЂРѕРµРЅ (whitelist: ${ADMIN_IP:-РЅРµС‚})"
 
 # ============================================================================
 # 08. UFW
@@ -473,7 +475,7 @@ ufw --force reset >/dev/null
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow "${SSH_PORT:-22}/tcp" comment 'SSH'
-ufw allow 12321/tcp comment 'Webmin'
+ufw allow 10000/tcp comment 'Webmin'
 ufw allow 5060/udp comment 'SIP UDP'
 ufw allow 5060/tcp comment 'SIP TCP'
 ufw allow 5061/tcp comment 'SIP TLS'
@@ -483,15 +485,15 @@ ufw allow 8088/tcp comment 'ARI HTTP'
 ufw allow 8089/tcp comment 'ARI HTTPS'
 ufw --force enable
 ufw status numbered
-ok "UFW включен"
+ok "UFW РІРєР»СЋС‡РµРЅ"
 
 # ============================================================================
-# 09. Пользователь astadmin (не-root администратор)
+# 09. РџРѕР»СЊР·РѕРІР°С‚РµР»СЊ astadmin (РЅРµ-root Р°РґРјРёРЅРёСЃС‚СЂР°С‚РѕСЂ)
 # ============================================================================
-run_step "Пользователь astadmin (ACL + sudo)"
+run_step "РџРѕР»СЊР·РѕРІР°С‚РµР»СЊ astadmin (ACL + sudo)"
 id astadmin &>/dev/null || useradd -m -s /bin/bash -c "Asterisk admin (desktop app)" astadmin
 usermod -aG asterisk astadmin
-echo "astadmin:${ASTADMIN_PASS:?задайте ASTADMIN_PASS в deploy.conf}" | chpasswd
+echo "astadmin:${ASTADMIN_PASS:?Р·Р°РґР°Р№С‚Рµ ASTADMIN_PASS РІ deploy.conf}" | chpasswd
 setfacl -m u:astadmin:rwx /etc/asterisk
 setfacl -m u:astadmin:rw /etc/asterisk/*.conf
 setfacl -R -m u:astadmin:rX /var/log/asterisk
@@ -507,16 +509,16 @@ astadmin ALL=(root) NOPASSWD: /bin/systemctl status asterisk
 astadmin ALL=(root) NOPASSWD: /usr/bin/setfacl -m u\:astadmin\:rw /var/run/asterisk/asterisk.ctl
 EOF
 chmod 440 /etc/sudoers.d/asterisk-manager
-visudo -c >/dev/null || die "sudoers сломан!"
-ok "astadmin готов"
+visudo -c >/dev/null || die "sudoers СЃР»РѕРјР°РЅ!"
+ok "astadmin РіРѕС‚РѕРІ"
 
 # ============================================================================
 # 10. Webmin
 # ============================================================================
 run_step "Webmin 2.x"
-# dpkg-лок могла занять что-то после перезагрузки apt
+# dpkg-Р»РѕРє РјРѕРіР»Р° Р·Р°РЅСЏС‚СЊ С‡С‚Рѕ-С‚Рѕ РїРѕСЃР»Рµ РїРµСЂРµР·Р°РіСЂСѓР·РєРё apt
 while fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1; do sleep 3; done
-# apt-репозиторий webmin не имеет Release для новых Ubuntu — ставим официальный DEB с GitHub
+# apt-СЂРµРїРѕР·РёС‚РѕСЂРёР№ webmin РЅРµ РёРјРµРµС‚ Release РґР»СЏ РЅРѕРІС‹С… Ubuntu вЂ” СЃС‚Р°РІРёРј РѕС„РёС†РёР°Р»СЊРЅС‹Р№ DEB СЃ GitHub
 rm -f /etc/apt/sources.list.d/webmin.list
 if ! command -v webmin >/dev/null 2>&1; then
   WM_VER=$(curl -sL https://api.github.com/repos/webmin/webmin/releases/latest \
@@ -526,26 +528,26 @@ if ! command -v webmin >/dev/null 2>&1; then
   apt-get install -y -qq /tmp/webmin.deb || { dpkg -i /tmp/webmin.deb || apt-get -f install -y -qq; }
 fi
 systemctl enable --now webmin
-# порт
-sed -i "s/^port=.*$/port=${WEBMIN_PORT:-12321}/" /etc/webmin/miniserv.conf || true
+# РїРѕСЂС‚
+sed -i "s/^port=.*$/port=${WEBMIN_PORT:-10000}/" /etc/webmin/miniserv.conf || true
 systemctl restart webmin
-ok "Webmin на порту ${WEBMIN_PORT:-12321}"
+ok "Webmin РЅР° РїРѕСЂС‚Сѓ ${WEBMIN_PORT:-10000}"
 
 # ============================================================================
-# 11. Модуль asterisk_manager v2.2
+# 11. РњРѕРґСѓР»СЊ asterisk_manager v2.2
 # ============================================================================
-run_step "Webmin-модуль asterisk_manager"
+run_step "Webmin-РјРѕРґСѓР»СЊ asterisk_manager"
 MODULE_TGZ=$(ls -t "$CD"/asterisk_manager*.wbm.gz 2>/dev/null | head -1 || true)
 if [[ -n "$MODULE_TGZ" ]]; then
-  /usr/share/webmin/install-module.pl "$MODULE_TGZ" >/dev/null || die "установка модуля не удалась"
+  /usr/share/webmin/install-module.pl "$MODULE_TGZ" >/dev/null || die "СѓСЃС‚Р°РЅРѕРІРєР° РјРѕРґСѓР»СЏ РЅРµ СѓРґР°Р»Р°СЃСЊ"
 elif [[ -d "$CD/module-asterisk-manager" ]]; then
   rsync -a "$CD/module-asterisk-manager/" /usr/share/webmin/asterisk_manager/
   chown -R root:root /usr/share/webmin/asterisk_manager
   find /usr/share/webmin/asterisk_manager -name '*.cgi' -exec chmod 755 {} \;
 else
-  die "Нет module-asterisk-manager/ или asterisk_manager*.wbm.gz рядом со скриптом"
+  die "РќРµС‚ module-asterisk-manager/ РёР»Рё asterisk_manager*.wbm.gz СЂСЏРґРѕРј СЃРѕ СЃРєСЂРёРїС‚РѕРј"
 fi
-# конфиг модуля (пароль webmincdr вписывается из deploy.conf)
+# РєРѕРЅС„РёРі РјРѕРґСѓР»СЏ (РїР°СЂРѕР»СЊ webmincdr РІРїРёСЃС‹РІР°РµС‚СЃСЏ РёР· deploy.conf)
 cat > /usr/share/webmin/asterisk_manager/config <<EOF
 config_file=/etc/asterisk/pjsip.conf
 extensions_file=/etc/asterisk/extensions.conf
@@ -575,57 +577,57 @@ for f in asterisk_manager/*.cgi asterisk_manager/*.pl; do
   [[ -e "$f" ]] || continue
   perl -c "$f" >/dev/null 2>&1 || { echo "SYNTAX FAIL: $f"; SYNTAX_FAIL=1; }
 done
-[[ $SYNTAX_FAIL -eq 0 ]] && ok "perl-синтаксис всех cgi OK"
+[[ $SYNTAX_FAIL -eq 0 ]] && ok "perl-СЃРёРЅС‚Р°РєСЃРёСЃ РІСЃРµС… cgi OK"
 systemctl restart webmin
-ok "модуль развернут: Webmin -> Servers -> Asterisk Manager"
+ok "РјРѕРґСѓР»СЊ СЂР°Р·РІРµСЂРЅСѓС‚: Webmin -> Servers -> Asterisk Manager"
 
 # ============================================================================
-# 12. Русские TTS-фразы (custom-*) из репо
+# 12. Р СѓСЃСЃРєРёРµ TTS-С„СЂР°Р·С‹ (custom-*) РёР· СЂРµРїРѕ
 # ============================================================================
-run_step "Русские кастомные фразы (custom-*.wav/gsm)"
+run_step "Р СѓСЃСЃРєРёРµ РєР°СЃС‚РѕРјРЅС‹Рµ С„СЂР°Р·С‹ (custom-*.wav/gsm)"
 PROMPTS_SRC="$CD/voice-prompts-built"
 if [[ -d "$PROMPTS_SRC" ]]; then
   mkdir -p /var/lib/asterisk/sounds/ru/custom
   cp -a "$PROMPTS_SRC"/* /var/lib/asterisk/sounds/ru/custom/
   chown -R asterisk:asterisk /var/lib/asterisk/sounds/ru/custom
   chmod 644 /var/lib/asterisk/sounds/ru/custom/*
-  ok "$(ls /var/lib/asterisk/sounds/ru/custom | wc -l) файлов"
+  ok "$(ls /var/lib/asterisk/sounds/ru/custom | wc -l) С„Р°Р№Р»РѕРІ"
 else
-  warn "нет $PROMPTS_SRC — фразы можно добавить позже (scripts/gen-voice-prompts.py --upload)"
+  warn "РЅРµС‚ $PROMPTS_SRC вЂ” С„СЂР°Р·С‹ РјРѕР¶РЅРѕ РґРѕР±Р°РІРёС‚СЊ РїРѕР·Р¶Рµ (scripts/gen-voice-prompts.py --upload)"
 fi
 asterisk -rx "dialplan reload" >/dev/null
 asterisk -rx "module reload app_confbridge" >/dev/null 2>&1 || true
 
 # ============================================================================
-# 13. Финальная проверка
+# 13. Р¤РёРЅР°Р»СЊРЅР°СЏ РїСЂРѕРІРµСЂРєР°
 # ============================================================================
-run_step "Финальная проверка"
+run_step "Р¤РёРЅР°Р»СЊРЅР°СЏ РїСЂРѕРІРµСЂРєР°"
 FAIL=0
-systemctl is-active --quiet asterisk  || { warn "asterisk не активен"; FAIL=1; }
-systemctl is-active --quiet mariadb   || { warn "mariadb не активен"; FAIL=1; }
-systemctl is-active --quiet fail2ban  || { warn "fail2ban не активен"; FAIL=1; }
-systemctl is-active --quiet webmin    || { warn "webmin не активен"; FAIL=1; }
-timeout 10 mysql -N -e "SELECT COUNT(*) FROM asteriskcdrdb.cdr" >/dev/null 2>&1 || { warn "cdr таблица недоступна"; FAIL=1; }
-asterisk -rx "pjsip show endpoints" | grep -q "Endpoint:" || { warn "нет endpoints"; FAIL=1; }
+systemctl is-active --quiet asterisk  || { warn "asterisk РЅРµ Р°РєС‚РёРІРµРЅ"; FAIL=1; }
+systemctl is-active --quiet mariadb   || { warn "mariadb РЅРµ Р°РєС‚РёРІРµРЅ"; FAIL=1; }
+systemctl is-active --quiet fail2ban  || { warn "fail2ban РЅРµ Р°РєС‚РёРІРµРЅ"; FAIL=1; }
+systemctl is-active --quiet webmin    || { warn "webmin РЅРµ Р°РєС‚РёРІРµРЅ"; FAIL=1; }
+timeout 10 mysql -N -e "SELECT COUNT(*) FROM asteriskcdrdb.cdr" >/dev/null 2>&1 || { warn "cdr С‚Р°Р±Р»РёС†Р° РЅРµРґРѕСЃС‚СѓРїРЅР°"; FAIL=1; }
+asterisk -rx "pjsip show endpoints" | grep -q "Endpoint:" || { warn "РЅРµС‚ endpoints"; FAIL=1; }
 fail2ban-client status asterisk | grep -q "Bot jail" 2>/dev/null || true
 
 echo
 echo "============================================================================"
 if [[ $FAIL -eq 0 ]]; then
-  ok "РАЗВЕРТЫВАНИЕ ЗАВЕРШЕНО УСПЕШНО"
+  ok "Р РђР—Р’Р•Р РўР«Р’РђРќРР• Р—РђР’Р•Р РЁР•РќРћ РЈРЎРџР•РЁРќРћ"
 else
-  warn "Развертывание завершено с предупреждениями — см. выше"
+  warn "Р Р°Р·РІРµСЂС‚С‹РІР°РЅРёРµ Р·Р°РІРµСЂС€РµРЅРѕ СЃ РїСЂРµРґСѓРїСЂРµР¶РґРµРЅРёСЏРјРё вЂ” СЃРј. РІС‹С€Рµ"
 fi
-echo "  Webmin:        https://$(hostname -I | awk '{print $1}'):${WEBMIN_PORT:-12321}"
-echo "  SIP:           UDP/TCP 5060, TLS 5061 (сертификат настроить отдельно)"
-echo "  Конференция:   1111 (админ: 1111a)"
-echo "  Пароли:        $CD/endpoints.pass (600), MariaDB/astadmin — в deploy.conf"
-echo "  Лог деплоя:    $LOG"
+echo "  Webmin:        https://$(hostname -I | awk '{print $1}'):${WEBMIN_PORT:-10000}"
+echo "  SIP:           UDP/TCP 5060, TLS 5061 (СЃРµСЂС‚РёС„РёРєР°С‚ РЅР°СЃС‚СЂРѕРёС‚СЊ РѕС‚РґРµР»СЊРЅРѕ)"
+echo "  РљРѕРЅС„РµСЂРµРЅС†РёСЏ:   1111 (Р°РґРјРёРЅ: 1111a)"
+echo "  РџР°СЂРѕР»Рё:        $CD/endpoints.pass (600), MariaDB/astadmin вЂ” РІ deploy.conf"
+echo "  Р›РѕРі РґРµРїР»РѕСЏ:    $LOG"
 echo "============================================================================"
 echo
-echo "ОБЯЗАТЕЛЬНО после деплоя:"
-echo "  1. Смените пароли из deploy.conf (или задайте свои до запуска)."
-echo "  2. Пароль Webmin root по умолчанию = пароль root ОС; смените: passwd root,"
-echo "     затем 'cd /usr/share/webmin && ./changepass.pl /etc/webmin root NEWPASS'."
-echo "  3. Настройте TLS-сертификат для транспорта 5061."
-echo "  4. Пропишите своего SIP-провайдера в pjsip.conf вместо trunk-provider."
+echo "РћР‘РЇР—РђРўР•Р›Р¬РќРћ РїРѕСЃР»Рµ РґРµРїР»РѕСЏ:"
+echo "  1. РЎРјРµРЅРёС‚Рµ РїР°СЂРѕР»Рё РёР· deploy.conf (РёР»Рё Р·Р°РґР°Р№С‚Рµ СЃРІРѕРё РґРѕ Р·Р°РїСѓСЃРєР°)."
+echo "  2. РџР°СЂРѕР»СЊ Webmin root РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ = РїР°СЂРѕР»СЊ root РћРЎ; СЃРјРµРЅРёС‚Рµ: passwd root,"
+echo "     Р·Р°С‚РµРј 'cd /usr/share/webmin && ./changepass.pl /etc/webmin root NEWPASS'."
+echo "  3. РќР°СЃС‚СЂРѕР№С‚Рµ TLS-СЃРµСЂС‚РёС„РёРєР°С‚ РґР»СЏ С‚СЂР°РЅСЃРїРѕСЂС‚Р° 5061."
+echo "  4. РџСЂРѕРїРёС€РёС‚Рµ СЃРІРѕРµРіРѕ SIP-РїСЂРѕРІР°Р№РґРµСЂР° РІ pjsip.conf РІРјРµСЃС‚Рѕ trunk-provider."

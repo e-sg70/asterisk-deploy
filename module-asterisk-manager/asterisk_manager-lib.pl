@@ -935,8 +935,8 @@ else {
 		}
 	}
 
-# Write all trunk sections. They may share names (plusofon endpoint/aor/
-# identify all named plusofon), so group by name and write each group in
+# Write all trunk sections. They may share names (provider endpoint/aor/
+# identify all named provider), so group by name and write each group in
 # one pass against its file.
 my %byname;
 foreach my $s (@allsecs) {
@@ -2466,7 +2466,7 @@ sub cdr_internal_patterns
 my @pats;
 foreach my $e (&list_endpoints()) {
 	my $id = $e->{'id'};
-	next if ($id =~ /^trunk|plusofon/i);
+	next if ($id =~ /^trunk|provider/i);
 	push(@pats, quotemeta($id)) if ($id =~ /^\d+$/);
 	}
 return \@pats;

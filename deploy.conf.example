@@ -9,7 +9,7 @@
 # Пароль ODBC-пользователя astcdr (запись CDR в MariaDB)
 ASTCDR_PASS="ChangeMe_AstCdr_01"
 # Пароль read-only пользователя webmincdr (чтение CDR веб-модулем/десктопом)
-WEBMINCDR_PASS="ChangeMe_WminCdr_01"
+WEBMINCDR_PASS="ChangeMe_PanelRO_01"
 
 # --- Пользователь astadmin (не-root администратор для десктопа) ---
 ASTADMIN_PASS="ChangeMe_AstAdmin_01"
@@ -18,7 +18,7 @@ ASTADMIN_PASS="ChangeMe_AstAdmin_01"
 # Ваш статический IP для whitelist fail2ban (иначе оставьте пустым)
 ADMIN_IP="203.0.113.10"
 SSH_PORT="22"
-WEBMIN_PORT="12321"
+WEBMIN_PORT="10000"
 TIMEZONE="Europe/Moscow"
 
 # --- Fail2ban ---

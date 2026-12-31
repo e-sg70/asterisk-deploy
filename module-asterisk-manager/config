@@ -17,4 +17,4 @@ cdr_source=mysql
 cdr_mysql_cmd=mysql
 cdr_mysql_db=asteriskcdrdb
 cdr_mysql_user=webmincdr
-cdr_mysql_pass=WmDXGsVEnPt41us9xN6doV
+cdr_mysql_pass=CHANGE_ME_see_deploy_conf
