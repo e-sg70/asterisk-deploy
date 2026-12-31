@@ -1,0 +1,20 @@
+config_file=Файл конфигурации Asterisk PJSIP (pjsip.conf),3,/etc/asterisk/pjsip.conf
+extensions_file=Файл плана набора Asterisk (extensions.conf),3,/etc/asterisk/extensions.conf
+asterisk_cmd=Полный путь к команде asterisk,0
+init_script=Имя сценария автозапуска Asterisk,3,Не настроено
+log_dir=Каталог файлов журналов Asterisk,7
+log_lines=Количество отображаемых строк журнала,0
+log_files=Имена файлов журналов Asterisk,0
+syslog_files=Дополнительные системные файлы журналов,0
+console_history=Размер истории консоли CLI,0
+dialplan_contexts=Управляемые контексты плана набора (пусто = все),0
+fail2ban_dir=Каталог конфигурации fail2ban,3,/etc/fail2ban
+fail2ban_jail=Имя fail2ban-jail для Asterisk,0
+recordings_dir=Каталог записей разговоров,3,/var/spool/asterisk/monitor
+recordings_days=Хранить записи (дней),0
+cdr_source=Источник статистики звонков,1,csv-Файл CSV,mysql-База MySQL
+cdr_csv_file=Файл CDR CSV,3,/var/log/asterisk/cdr-csv/Master.csv
+cdr_mysql_cmd=Путь к клиенту mysql,0
+cdr_mysql_db=Имя базы CDR MySQL,0
+cdr_mysql_user=Пользователь CDR MySQL,0
+cdr_mysql_pass=Пароль CDR MySQL,12

@@ -1,0 +1,8 @@
+desc=Asterisk Manager
+desc_ru=Управление Asterisk
+category=servers
+longdesc=Administration of an Asterisk PBX for VoIP over SIP using PJSIP: service control, PJSIP status, internal endpoints, trunks, dialplan, CLI console and log files.
+longdesc_ru=Администрирование АТС Asterisk для VoIP через SIP с использованием PJSIP: управление службой, статус PJSIP, внутренние номера, транки, план набора, консоль CLI и файлы журналов.
+depends=init
+syslog=1
+os_support=*-linux

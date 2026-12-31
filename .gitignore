@@ -1,0 +1,13 @@
+# Секреты и локальные параметры
+deploy.conf
+endpoints.pass
+deploy-*.log
+
+# Архивы
+*.wbm.gz
+*.tar.gz
+
+# Служебное
+__pycache__/
+*.pyc
+.DS_Store

@@ -1,0 +1,34 @@
+# ============================================================================
+# deploy.conf.example — параметры развертывания Asterisk Suite
+# Скопируйте в deploy.conf, заполните, ЗАПУСКАЙТЕ. deploy.conf не коммитить!
+#   cp deploy.conf.example deploy.conf
+#   chmod 600 deploy.conf
+# ============================================================================
+
+# --- Пароли Asterisk ---
+# Пароль ODBC-пользователя astcdr (запись CDR в MariaDB)
+ASTCDR_PASS="ChangeMe_AstCdr_01"
+# Пароль read-only пользователя webmincdr (чтение CDR веб-модулем/десктопом)
+WEBMINCDR_PASS="ChangeMe_WminCdr_01"
+
+# --- Пользователь astadmin (не-root администратор для десктопа) ---
+ASTADMIN_PASS="ChangeMe_AstAdmin_01"
+
+# --- Сеть/доступ ---
+# Ваш статический IP для whitelist fail2ban (иначе оставьте пустым)
+ADMIN_IP="203.0.113.10"
+SSH_PORT="22"
+WEBMIN_PORT="12321"
+TIMEZONE="Europe/Moscow"
+
+# --- Fail2ban ---
+F2B_BANTIME="86400"
+F2B_FINDTIME="600"
+F2B_MAXRETRY="5"
+
+# --- Пароли абонентов ---
+# Если endpoints.pass отсутствует, пароли генерируются автоматически и
+# сохраняются в endpoints.pass (chmod 600). Можно задать вручную в файле:
+#   100 пароль100
+#   201 пароль201
+#   ...

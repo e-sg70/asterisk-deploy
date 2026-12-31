@@ -1,0 +1,17 @@
+service=1
+status=1
+endpoints=1
+trunks=1
+dialplan=1
+configs=1
+recordings=1
+cdr=1
+conferences=1
+backup=1
+firewall=1
+voicemail=1
+queues=1
+ivr=1
+security=1
+console=1
+logs=1

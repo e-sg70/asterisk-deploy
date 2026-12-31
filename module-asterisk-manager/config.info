@@ -1,0 +1,20 @@
+config_file=Asterisk PJSIP configuration file (pjsip.conf),3,/etc/asterisk/pjsip.conf
+extensions_file=Asterisk dialplan file (extensions.conf),3,/etc/asterisk/extensions.conf
+asterisk_cmd=Full path to the asterisk command,0
+init_script=Bootup action name for Asterisk,3,None configured
+log_dir=Asterisk log files directory,7
+log_lines=Number of log lines to display,0
+log_files=Asterisk log file names to offer,0
+syslog_files=Extra system log files to offer,0
+console_history=CLI console history size,0
+dialplan_contexts=Dialplan contexts to manage (blank = all),0
+fail2ban_dir=Fail2Ban configuration directory,3,/etc/fail2ban
+fail2ban_jail=Fail2Ban jail name for Asterisk,0
+recordings_dir=Recordings directory,3,/var/spool/asterisk/monitor
+recordings_days=Keep recordings for (days),0
+cdr_source=Call statistics source,1,csv-CSV file,mysql-MySQL database
+cdr_csv_file=CDR CSV file,3,/var/log/asterisk/cdr-csv/Master.csv
+cdr_mysql_cmd=Path to mysql client,0
+cdr_mysql_db=CDR MySQL database name,0
+cdr_mysql_user=CDR MySQL user,0
+cdr_mysql_pass=CDR MySQL password,12
